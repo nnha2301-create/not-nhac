@@ -20,7 +20,13 @@ body{margin:0;background:var(--felt);color:#fff;font:16px/1.45 "Be Vietnam Pro",
 button,select{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Chạy từ màn hình chính: 100% bị thiếu phần thanh trạng thái trên iPhone, 100vh thì đủ */
+html{background:#0d0b0b}
+html.app,.app body{height:100vh;overscroll-behavior:none}
+.app main{min-height:100vh}
+.app #paper{min-height:200px}.app #staff{min-height:130px}
 </style>
+<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)document.documentElement.classList.add('app')</script>
 </head>
 <body>
 <style>
