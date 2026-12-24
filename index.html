@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Luyện nốt nhạc</title>
+<meta name="claude:search" content="Ứng dụng luyện đọc nốt nhạc khóa Sol và khóa Fa bằng tiếng Việt. Người học nhìn nốt trên khuông rồi bấm phím đàn piano để trả lời, có âm thanh, gợi ý, bảng nốt để học và thử thách 60 giây. Giao diện đỏ nhung với phím đàn đen trắng. Music note reading trainer, treble clef and bass clef flashcards.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nốt nhạc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#8e1626">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#8e1626,#4d0d17);--deep:light-dark(#6d0e1b,#340910);--paper:light-dark(#fffefa,#1d1819);--ink:light-dark(#1a1314,#f6eeea);--soft:light-dark(#6b5a5b,#bba9a8);--rule:light-dark(#8d8080,#8d7d7c);--good:light-dark(#0c7a4d,#5fd69e);--bad:light-dark(#c3172c,#ff8b8b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--felt);color:#fff;font:16px/1.45 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{min-height:100%;max-width:820px;margin:auto;display:flex;flex-direction:column}
+header{padding:calc(16px + env(safe-area-inset-top,0px)) 16px 10px;display:grid;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:26px;line-height:1.1;font-weight:800;margin:0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--deep);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;min-height:44px;border-radius:9px;padding:0 4px;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:#fff;color:#6d0e1b}
+.opts{display:flex;gap:8px}
+.opts select,.opts button{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--deep);color:#fff;padding:0 10px}
+.opts select{font-size:16px}
+</style>
+<main>
+<header>
+<div class="top"><h1>Luyện nốt nhạc</h1><div id="score" aria-live="polite"></div></div>
+<div class="seg" id="mode"><button data-v="learn">Học</button><button data-v="quiz">Luyện</button><button data-v="race">60 giây</button></div>
+<div class="seg" id="clef"><button data-v="G">Khóa Sol</button><button data-v="F">Khóa Fa</button><button data-v="GF">Cả hai</button></div>
+<div class="opts">
+<select id="range" aria-label="Phạm vi nốt"><option value="0">5 nốt đầu</option><option value="1">Trong khuông</option><option value="2">Có dòng kẻ phụ</option></select>
+<select id="names" aria-label="Tên nốt"><option value="vi">Đô Rê Mi</option><option value="en">C D E</option></select>
+<button id="snd"></button>
+</div>
+</header>
+<style>
+#paper{flex:1;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;min-height:300px;position:relative}
+#staff{flex:1;width:100%;min-height:230px;display:block}
+#say{margin:0;padding:0 16px 14px;text-align:center;min-height:62px;color:var(--soft)}
+#say b{color:var(--ink)}#say.good b{color:var(--good)}#say.bad b{color:var(--bad)}
+#go{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);border:0;border-radius:14px;background:var(--felt);color:#fff;font-weight:600;min-height:50px;padding:0 26px;white-space:nowrap}
+#go[hidden]{display:none}
+#bar{height:5px;background:#ffc861;width:0}
+text{font-family:"Be Vietnam Pro",system-ui,sans-serif}
+.hit{cursor:pointer}
+</style>
+<section id="paper"><div id="bar"></div>
+<svg id="staff" role="img" aria-label="Khuông nhạc"></svg>
+<p id="say" aria-live="polite"></p>
+<button id="go" hidden>Bắt đầu 60 giây</button>
+</section>
+<style>
+#keys{background:linear-gradient(#2a2425,#0d0b0b);border-top:6px solid #b3202f;padding:12px 10px calc(16px + env(safe-area-inset-bottom,0px));position:relative}
+.row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;position:relative;height:clamp(150px,25vh,210px)}
+.row button{border:0;border-radius:0 0 8px 8px;background:linear-gradient(#f1ece4,#fffdf8 30%);color:#1a1314;font-weight:600;font-size:16px;padding:0 0 12px;display:flex;align-items:flex-end;justify-content:center;box-shadow:inset 0 -6px 0 #d9d0c4}
+.row button:active{box-shadow:inset 0 -2px 0 #d9d0c4}
+.row button.ok{background:#36b67c}.row button.no{background:#f0808a}.row button.tip{background:#ffc861}
+.row i{position:absolute;top:0;width:8.4%;height:56%;margin-left:-4.2%;background:linear-gradient(90deg,#3a3334,#0c0a0a 25% 80%,#2b2526);border-radius:0 0 6px 6px;pointer-events:none}
+</style>
+<section id="keys" aria-label="Phím đàn trả lời"><div class="row" id="row"></div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const VI=['Đô','Rê','Mi','Fa','Sol','La','Si'],EN=['C','D','E','F','G','A','B'],SEMI=[0,2,4,5,7,9,11];
+// Nốt = quãng tám*7 + bậc. base: dòng dưới cùng, anchor: nốt mốc của khóa
+const CLEF={G:{base:30,anchor:32,line:2,name:'Sol',d:'M107 -223Q101 -244 98 -266Q94 -287 94 -308Q94 -328 97 -344Q99 -361 104 -375Q109 -392 118 -406Q126 -420 136 -430Q146 -439 153 -439Q163 -439 180 -405Q188 -387 192 -367Q196 -347 196 -323Q196 -295 188 -266Q181 -238 166 -212Q151 -187 131 -168L145 -100Q151 -101 155 -101Q159 -102 161 -102Q186 -102 205 -88Q225 -74 236 -51Q248 -28 248 -1Q248 30 232 55Q216 80 184 92Q186 98 195 149Q198 161 199 168Q200 175 201 181Q201 186 201 193Q201 213 191 229Q181 245 164 254Q148 263 127 263Q106 263 90 255Q73 247 64 233Q55 219 55 201Q55 182 65 169Q76 156 96 156Q113 156 124 168Q135 180 135 197Q135 212 124 223Q114 234 98 234H94Q105 250 127 250Q155 250 171 231Q187 213 187 185Q187 178 185 166Q184 155 180 139Q176 122 173 112Q171 101 170 97Q156 101 138 101Q103 101 70 81Q37 60 19 27Q0 -6 0 -45Q0 -81 17 -113Q33 -145 58 -172Q82 -199 107 -223ZM118 -233Q127 -238 138 -251Q148 -264 158 -281Q168 -298 174 -316Q180 -333 180 -347Q180 -361 176 -370Q171 -378 160 -378Q150 -378 141 -369Q132 -360 125 -346Q118 -331 114 -313Q110 -294 110 -275Q110 -262 112 -252Q115 -241 118 -233ZM180 79Q220 62 220 10Q220 -8 211 -22Q202 -37 187 -45Q172 -54 154 -54ZM141 -52Q130 -49 120 -42Q111 -34 105 -23Q99 -11 99 1Q99 11 104 22Q109 33 117 39Q122 44 128 47Q134 49 134 52Q134 53 130 54Q114 51 102 40Q90 30 82 16Q75 2 75 -15Q75 -32 82 -48Q90 -64 102 -77Q115 -90 131 -97L120 -158Q73 -120 50 -83Q28 -47 28 -11Q28 16 42 38Q56 61 80 75Q104 89 134 89Q142 89 150 88Q158 86 168 83Z',easy:[28,32]},F:{base:18,anchor:24,line:4,name:'Fa',d:'M0 244Q75 196 107 164Q129 143 145 116Q162 89 171 59Q181 28 181 -1Q181 -28 173 -48Q165 -69 150 -80Q134 -92 113 -92Q105 -92 96 -90Q88 -88 78 -85Q59 -78 49 -66Q38 -55 38 -44Q38 -40 42 -39Q45 -37 49 -37Q53 -37 60 -39Q63 -39 66 -40Q69 -40 72 -40Q89 -40 100 -30Q111 -20 111 -3Q111 13 97 24Q84 36 65 36Q43 36 27 22Q12 8 12 -14Q12 -40 27 -61Q41 -82 67 -93Q92 -105 123 -105Q157 -105 184 -90Q211 -75 227 -50Q243 -24 243 9Q243 52 219 91Q207 111 192 129Q176 147 152 166Q129 184 93 206Q57 227 3 254ZM286 -64Q297 -64 304 -57Q311 -50 311 -39Q311 -29 304 -22Q297 -15 286 -15Q276 -15 269 -22Q261 -29 261 -39Q261 -50 269 -57Q276 -64 286 -64ZM286 35Q297 35 304 42Q311 49 311 59Q311 70 304 77Q297 84 286 84Q276 84 269 77Q261 70 261 59Q261 49 269 42Q276 35 286 35Z',easy:[24,28]}};
+const DEF={mode:'quiz',clef:'G',range:'0',names:'vi',snd:true,best:0,st:{}};
+let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('notnhac')||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem('notnhac',JSON.stringify(S))}catch{}};
+let cur=null,tries=0,lock=false,streak=0,good=0,total=0,racing=false,end=0,mark=null,tick=0,wait=0;
+const nm=n=>(S.names==='vi'?VI:EN)[n%7],full=n=>`${VI[n%7]} (${EN[n%7]}${Math.floor(n/7)})`;
+
+let ac;
+const play=n=>{if(!S.snd)return;try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  const f=440*2**((12*(Math.floor(n/7)+1)+SEMI[n%7]-69)/12),t=ac.currentTime;
+  [[1,.3],[2,.12],[3,.05]].forEach(([k,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=k===1?'triangle':'sine';o.frequency.value=f*k;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+1.3/k);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.4)});
+}catch{}};
+
+const clefSvg=(c,x,bottom,sp)=>`<path fill="var(--ink)" transform="translate(${x} ${bottom-(c.anchor-c.base)*sp/2}) scale(${sp/100})" d="${c.d}"/>`;
+const note=(c,n,x,bottom,sp,col,stem)=>{const p=n-c.base,y=bottom-p*sp/2;let s='';
+  for(let k=-2;k>=p;k-=2)s+=led(x,bottom-k*sp/2,sp);for(let k=10;k<=p;k+=2)s+=led(x,bottom-k*sp/2,sp);
+  if(stem){const up=p<4,X=x+(up?1:-1)*sp*.6;s+=`<path d="M${X} ${y}V${y+(up?-1:1)*sp*3.4}" stroke="${col}" stroke-width="${Math.max(1.5,sp*.12)}"/>`}
+  return s+`<ellipse cx="${x}" cy="${y}" rx="${sp*.68}" ry="${sp*.47}" fill="${col}" transform="rotate(-20 ${x} ${y})"/>`};
+const led=(x,y,sp)=>`<path d="M${x-sp*1.1} ${y}H${x+sp*1.1}" stroke="var(--ink)" stroke-width="1.5"/>`;
+const lines=(x1,x2,bottom,sp)=>[0,1,2,3,4].map(i=>`<path d="M${x1} ${bottom-i*sp}H${x2}" stroke="var(--rule)" stroke-width="1.5"/>`).join('');
+
+const draw=()=>{const el=$('staff'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s='';
+  if(S.mode==='learn'){const L=S.clef.split(''),h=H/L.length;
+    L.forEach((k,i)=>{const c=CLEF[k],sp=Math.min(14,h/11.5),bottom=i*h+h/2+sp*1.2,x0=16+sp*3.6,step=(W-x0-18)/13;
+      s+=lines(12,W-12,bottom,sp)+clefSvg(c,16,bottom,sp);
+      for(let j=0;j<13;j++){const n=c.base-2+j,x=x0+step*(j+.5),on=mark!=null&&n%7===mark%7,col=on?'var(--bad)':'var(--ink)';
+        s+=`<g class="hit" data-n="${n}">${note(c,n,x,bottom,sp,col)}<text x="${x}" y="${bottom+sp*2.7+(j%2)*16}" text-anchor="middle" font-size="13" font-weight="600" fill="${on?'var(--bad)':'var(--soft)'}">${nm(n)}</text><rect x="${x-step/2}" y="${bottom-sp*6}" width="${step}" height="${sp*10}" fill="transparent"/></g>`}
+    });
+  }else if(cur){const c=CLEF[cur.k],sp=Math.min(H/11.5,W/17,26),bottom=H/2+sp*2,w=Math.min(W-32,sp*19),x=(W-w)/2;
+    s+=lines(x,x+w,bottom,sp)+clefSvg(c,x+sp*.5,bottom,sp)+note(c,cur.n,x+w*.62,bottom,sp,cur.col||'var(--ink)',true);
+  }
+  el.innerHTML=s};
+
+const say=(h,c='')=>{$('say').innerHTML=h;$('say').className=c};
+const score=()=>{$('score').textContent=S.mode==='learn'?'':S.mode==='race'?`${racing?Math.max(0,Math.ceil((end-Date.now())/1000))+' giây, ':''}${racing?good+' đúng':'Kỷ lục '+S.best}`:total?`${good}/${total} đúng, chuỗi ${streak}`:''};
+const pool=()=>S.clef.split('').flatMap(k=>{const c=CLEF[k],[a,b]=S.range==='0'?c.easy:S.range==='1'?[c.base-1,c.base+9]:[c.base-4,c.base+12];return Array.from({length:b-a+1},(_,i)=>({k,n:a+i}))});
+const next=()=>{lock=false;tries=0;clearKeys();
+  // Nốt hay sai được hỏi nhiều hơn
+  const P=pool().filter(o=>!cur||o.n!==cur.n||o.k!==cur.k).map(o=>{const [r,w]=S.st[o.k+o.n]||[0,0];return{...o,w:.3+4*(w+1)/(r+w+2)}});
+  let t=Math.random()*P.reduce((a,o)=>a+o.w,0);cur=P.find(o=>(t-=o.w)<=0)||P[0];
+  say(`Nốt này là nốt gì? Bấm phím bên dưới.`);score();draw()};
+const clearKeys=()=>$('row').querySelectorAll('button').forEach(b=>b.className='');
+const hint=()=>{const c=CLEF[cur.k],d=cur.n-c.anchor;return `Mốc: ${nm(c.anchor)} ở dòng ${c.line} khóa ${c.name}${d?`, đếm ${d>0?'lên':'xuống'} ${Math.abs(d)} bậc`:', chính là nốt này'}.`};
+const answer=i=>{const b=$('row').children[i];
+  if(S.mode==='learn'){clearKeys();b.className='tip';const c=CLEF[S.clef[0]];let n=c.base-2;while(n%7!==i)n++;mark=n;play(n);say(`<b>${full(n)}</b> Các nốt ${nm(n)} trên khuông đang được tô đỏ.`);draw();return}
+  if(lock||!cur||(S.mode==='race'&&!racing))return;
+  const ok=cur.n%7===i,key=cur.k+cur.n;
+  if(!tries){const t=S.st[key]||[0,0];t[ok?0:1]++;S.st[key]=t;total++;ok?(good++,streak++):streak=0;save()}
+  tries++;clearKeys();
+  if(ok){lock=true;b.className='ok';cur.col='var(--good)';play(cur.n);say(`<b>Đúng, ${full(cur.n)}</b>`,'good');draw();score();clearTimeout(wait);wait=setTimeout(next,S.mode==='race'?250:800)}
+  else{b.className='no';if(tries>1)$('row').children[cur.n%7].className='tip';say(`<b>Chưa đúng.</b> ${hint()}`,'bad');score()}};
+const stop=()=>{racing=false;clearInterval(tick);clearTimeout(wait);$('bar').style.width=0};
+const reset=()=>{stop();cur=null;mark=null;good=total=streak=0;lock=false;clearKeys();$('go').hidden=S.mode!=='race';
+  if(S.mode==='quiz')next();else{say(S.mode==='learn'?'Chạm vào nốt để nghe, hoặc bấm phím đàn để xem nốt đó nằm ở đâu.':'Đọc đúng càng nhiều nốt càng tốt. Chỉ lần bấm đầu tiên được tính.');score();draw()}};
+const race=()=>{stop();good=total=streak=0;racing=true;end=Date.now()+60000;$('go').hidden=true;next();
+  tick=setInterval(()=>{const l=end-Date.now();$('bar').style.width=Math.max(0,l/600)+'%';score();
+    if(l<=0){stop();lock=true;const rec=good>S.best;if(rec){S.best=good;save()}$('go').hidden=false;$('go').textContent='Chơi lại';cur=null;clearKeys();draw();score();say(`<b>${good} nốt đúng trên ${total}</b>${rec?'. Kỷ lục mới!':''}`,'good')}},200)};
+const paint=()=>{['mode','clef'].forEach(g=>$(g).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[g])));
+  $('range').value=S.range;$('range').disabled=S.mode==='learn';$('range').style.opacity=S.mode==='learn'?.5:1;$('names').value=S.names;$('snd').textContent=S.snd?'Âm: bật':'Âm: tắt';$('snd').setAttribute('aria-pressed',S.snd);
+  $('row').innerHTML=VI.map((v,i)=>`<button data-i="${i}">${S.names==='vi'?v:EN[i]}</button>`).join('')+[1,2,4,5,6].map(i=>`<i style="left:${i*100/7}%"></i>`).join('')};
+const set=(k,v)=>{S[k]=v;save();paint();$('go').textContent='Bắt đầu 60 giây';reset()};
+['mode','clef'].forEach(g=>$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(g,b.dataset.v)}));
+$('range').addEventListener('change',e=>set('range',e.target.value));
+$('names').addEventListener('change',e=>{S.names=e.target.value;save();paint();draw()});
+$('snd').addEventListener('click',()=>{S.snd=!S.snd;save();$('snd').textContent=S.snd?'Âm: bật':'Âm: tắt';$('snd').setAttribute('aria-pressed',S.snd)});
+$('row').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.i)});
+$('go').addEventListener('click',race);
+$('staff').addEventListener('click',e=>{const g=e.target.closest('.hit');if(!g)return;mark=+g.dataset.n;play(mark);clearKeys();$('row').children[mark%7].className='tip';say(`<b>${full(mark)}</b>`);draw()});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='SELECT')return;const i=EN.indexOf(e.key.toUpperCase());if(i>=0)answer(i)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+paint();reset();
+const ro=new ResizeObserver(draw);ro.observe($('staff'));
+}
+</script>
+</body>
+</html>
