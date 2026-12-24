@@ -34,6 +34,7 @@ h1{font-size:26px;line-height:1.1;font-weight:800;margin:0}
 .opts{display:flex;gap:8px}
 .opts select,.opts button{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--deep);color:#fff;padding:0 10px}
 .opts select{font-size:16px}
+.opts #range{flex:1.6}.opts #names{flex:1.15}.opts #snd{flex:.9;padding:0 4px}
 </style>
 <main>
 <header>
@@ -41,14 +42,14 @@ h1{font-size:26px;line-height:1.1;font-weight:800;margin:0}
 <div class="seg" id="mode"><button data-v="learn">Học</button><button data-v="quiz">Luyện</button><button data-v="race">60 giây</button></div>
 <div class="seg" id="clef"><button data-v="G">Khóa Sol</button><button data-v="F">Khóa Fa</button><button data-v="GF">Cả hai</button></div>
 <div class="opts">
-<select id="range" aria-label="Phạm vi nốt"><option value="0">5 nốt đầu</option><option value="1">Trong khuông</option><option value="2">Có dòng kẻ phụ</option></select>
+<select id="range" aria-label="Phạm vi nốt"><option value="0">5 nốt đầu</option><option value="1">Trong khuông</option><option value="2">Dòng kẻ phụ</option><option value="3">Tất cả</option></select>
 <select id="names" aria-label="Tên nốt"><option value="vi">Đô Rê Mi</option><option value="en">C D E</option></select>
 <button id="snd"></button>
 </div>
 </header>
 <style>
-#paper{flex:1;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;min-height:300px;position:relative}
-#staff{flex:1;width:100%;min-height:230px;display:block}
+#paper{flex:1;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;min-height:240px;position:relative}
+#staff{flex:1;width:100%;min-height:170px;display:block}
 #say{margin:0;padding:0 16px 14px;text-align:center;min-height:62px;color:var(--soft)}
 #say b{color:var(--ink)}#say.good b{color:var(--good)}#say.bad b{color:var(--bad)}
 #go{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);border:0;border-radius:14px;background:var(--felt);color:#fff;font-weight:600;min-height:50px;padding:0 26px;white-space:nowrap}
@@ -93,20 +94,20 @@ const play=n=>{if(!S.snd)return;try{
 }catch{}};
 
 const clefSvg=(c,x,bottom,sp)=>`<path fill="var(--ink)" transform="translate(${x} ${bottom-(c.anchor-c.base)*sp/2}) scale(${sp/100})" d="${c.d}"/>`;
-const note=(c,n,x,bottom,sp,col,stem)=>{const p=n-c.base,y=bottom-p*sp/2;let s='';
-  for(let k=-2;k>=p;k-=2)s+=led(x,bottom-k*sp/2,sp);for(let k=10;k<=p;k+=2)s+=led(x,bottom-k*sp/2,sp);
+const note=(c,n,x,bottom,sp,col,stem,lw=sp*1.1)=>{const p=n-c.base,y=bottom-p*sp/2;let s='';
+  for(let k=-2;k>=p;k-=2)s+=led(x,bottom-k*sp/2,lw);for(let k=10;k<=p;k+=2)s+=led(x,bottom-k*sp/2,lw);
   if(stem){const up=p<4,X=x+(up?1:-1)*sp*.6;s+=`<path d="M${X} ${y}V${y+(up?-1:1)*sp*3.4}" stroke="${col}" stroke-width="${Math.max(1.5,sp*.12)}"/>`}
   return s+`<ellipse cx="${x}" cy="${y}" rx="${sp*.68}" ry="${sp*.47}" fill="${col}" transform="rotate(-20 ${x} ${y})"/>`};
-const led=(x,y,sp)=>`<path d="M${x-sp*1.1} ${y}H${x+sp*1.1}" stroke="var(--ink)" stroke-width="1.5"/>`;
+const led=(x,y,lw)=>`<path d="M${x-lw} ${y}H${x+lw}" stroke="var(--ink)" stroke-width="1.5"/>`;
 const lines=(x1,x2,bottom,sp)=>[0,1,2,3,4].map(i=>`<path d="M${x1} ${bottom-i*sp}H${x2}" stroke="var(--rule)" stroke-width="1.5"/>`).join('');
 
 const draw=()=>{const el=$('staff'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;el.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let s='';
   if(S.mode==='learn'){const L=S.clef.split(''),h=H/L.length;
-    L.forEach((k,i)=>{const c=CLEF[k],sp=Math.min(14,h/11.5),bottom=i*h+h/2+sp*1.2,x0=16+sp*3.6,step=(W-x0-18)/13;
+    L.forEach((k,i)=>{const c=CLEF[k],N=notes(k),sp=Math.min(14,(h-38)/9.2),bottom=i*h+(h-sp*9.2-36)/2+sp*6.6,x0=16+sp*3.6,step=(W-x0-18)/N.length;
       s+=lines(12,W-12,bottom,sp)+clefSvg(c,16,bottom,sp);
-      for(let j=0;j<13;j++){const n=c.base-2+j,x=x0+step*(j+.5),on=mark!=null&&n%7===mark%7,col=on?'var(--bad)':'var(--ink)';
-        s+=`<g class="hit" data-n="${n}">${note(c,n,x,bottom,sp,col)}<text x="${x}" y="${bottom+sp*2.7+(j%2)*16}" text-anchor="middle" font-size="13" font-weight="600" fill="${on?'var(--bad)':'var(--soft)'}">${nm(n)}</text><rect x="${x-step/2}" y="${bottom-sp*6}" width="${step}" height="${sp*10}" fill="transparent"/></g>`}
+      for(let j=0;j<N.length;j++){const n=N[j],x=x0+step*(j+.5),on=mark!=null&&n%7===mark%7,col=on?'var(--bad)':'var(--ink)';
+        s+=`<g class="hit" data-n="${n}">${note(c,n,x,bottom,sp,col,false,Math.min(sp*1.1,step*.46))}<text x="${x}" y="${bottom+sp*2.6+13+(j%2)*15}" text-anchor="middle" font-size="13" font-weight="600" fill="${on?'var(--bad)':'var(--soft)'}">${nm(n)}</text><rect x="${x-step/2}" y="${bottom-sp*6.6}" width="${step}" height="${sp*9.2+32}" fill="transparent"/></g>`}
     });
   }else if(cur){const c=CLEF[cur.k],sp=Math.min(H/11.5,W/17,26),bottom=H/2+sp*2,w=Math.min(W-32,sp*19),x=(W-w)/2;
     s+=lines(x,x+w,bottom,sp)+clefSvg(c,x+sp*.5,bottom,sp)+note(c,cur.n,x+w*.62,bottom,sp,cur.col||'var(--ink)',true);
@@ -115,7 +116,9 @@ const draw=()=>{const el=$('staff'),W=el.clientWidth,H=el.clientHeight;if(!W||!H
 
 const say=(h,c='')=>{$('say').innerHTML=h;$('say').className=c};
 const score=()=>{$('score').textContent=S.mode==='learn'?'':S.mode==='race'?`${racing?Math.max(0,Math.ceil((end-Date.now())/1000))+' giây, ':''}${racing?good+' đúng':'Kỷ lục '+S.best}`:total?`${good}/${total} đúng, chuỗi ${streak}`:''};
-const pool=()=>S.clef.split('').flatMap(k=>{const c=CLEF[k],[a,b]=S.range==='0'?c.easy:S.range==='1'?[c.base-1,c.base+9]:[c.base-4,c.base+12];return Array.from({length:b-a+1},(_,i)=>({k,n:a+i}))});
+// Phạm vi: 0 = 5 nốt đầu, 1 = trong khuông, 2 = chỉ nốt có dòng kẻ phụ, 3 = tất cả
+const notes=k=>{const c=CLEF[k];return Array.from({length:17},(_,i)=>c.base-4+i).filter(n=>{const p=n-c.base,out=p<-1||p>9;return S.range==='0'?n>=c.easy[0]&&n<=c.easy[1]:S.range==='1'?!out:S.range==='2'?out:true})};
+const pool=()=>S.clef.split('').flatMap(k=>notes(k).map(n=>({k,n})));
 const next=()=>{lock=false;tries=0;clearKeys();
   // Nốt hay sai được hỏi nhiều hơn
   const P=pool().filter(o=>!cur||o.n!==cur.n||o.k!==cur.k).map(o=>{const [r,w]=S.st[o.k+o.n]||[0,0];return{...o,w:.3+4*(w+1)/(r+w+2)}});
@@ -124,7 +127,7 @@ const next=()=>{lock=false;tries=0;clearKeys();
 const clearKeys=()=>$('row').querySelectorAll('button').forEach(b=>b.className='');
 const hint=()=>{const c=CLEF[cur.k],d=cur.n-c.anchor;return `Mốc: ${nm(c.anchor)} ở dòng ${c.line} khóa ${c.name}${d?`, đếm ${d>0?'lên':'xuống'} ${Math.abs(d)} bậc`:', chính là nốt này'}.`};
 const answer=i=>{const b=$('row').children[i];
-  if(S.mode==='learn'){clearKeys();b.className='tip';const c=CLEF[S.clef[0]];let n=c.base-2;while(n%7!==i)n++;mark=n;play(n);say(`<b>${full(n)}</b> Các nốt ${nm(n)} trên khuông đang được tô đỏ.`);draw();return}
+  if(S.mode==='learn'){clearKeys();b.className='tip';const f=pool().find(o=>o.n%7===i);let n=f?f.n:28+i;mark=n;play(n);say(`<b>${full(n)}</b> ${f?`Các nốt ${nm(n)} trên khuông đang được tô đỏ.`:`Phạm vi đang chọn không có nốt ${nm(n)}.`}`);draw();return}
   if(lock||!cur||(S.mode==='race'&&!racing))return;
   const ok=cur.n%7===i,key=cur.k+cur.n;
   if(!tries){const t=S.st[key]||[0,0];t[ok?0:1]++;S.st[key]=t;total++;ok?(good++,streak++):streak=0;save()}
@@ -138,7 +141,7 @@ const race=()=>{stop();good=total=streak=0;racing=true;end=Date.now()+60000;$('g
   tick=setInterval(()=>{const l=end-Date.now();$('bar').style.width=Math.max(0,l/600)+'%';score();
     if(l<=0){stop();lock=true;const rec=good>S.best;if(rec){S.best=good;save()}$('go').hidden=false;$('go').textContent='Chơi lại';cur=null;clearKeys();draw();score();say(`<b>${good} nốt đúng trên ${total}</b>${rec?'. Kỷ lục mới!':''}`,'good')}},200)};
 const paint=()=>{['mode','clef'].forEach(g=>$(g).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[g])));
-  $('range').value=S.range;$('range').disabled=S.mode==='learn';$('range').style.opacity=S.mode==='learn'?.5:1;$('names').value=S.names;$('snd').textContent=S.snd?'Âm: bật':'Âm: tắt';$('snd').setAttribute('aria-pressed',S.snd);
+  $('range').value=S.range;$('names').value=S.names;$('snd').textContent=S.snd?'Âm: bật':'Âm: tắt';$('snd').setAttribute('aria-pressed',S.snd);
   $('row').innerHTML=VI.map((v,i)=>`<button data-i="${i}">${S.names==='vi'?v:EN[i]}</button>`).join('')+[1,2,4,5,6].map(i=>`<i style="left:${i*100/7}%"></i>`).join('')};
 const set=(k,v)=>{S[k]=v;save();paint();$('go').textContent='Bắt đầu 60 giây';reset()};
 ['mode','clef'].forEach(g=>$(g).addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(g,b.dataset.v)}));
