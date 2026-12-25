@@ -47,7 +47,7 @@ h1{font-size:26px;line-height:1.1;font-weight:800;margin:0}
 <main>
 <header>
 <div class="top"><h1 id="title">Note Trainer</h1><select id="lang" aria-label="Language / Ngôn ngữ"><option value="en">English</option><option value="vi">Tiếng Việt</option></select></div>
-<div class="seg" id="mode"><button data-v="learn">Learn</button><button data-v="quiz">Practice</button><button data-v="race">60 sec</button></div>
+<div class="seg" id="mode"><button data-v="learn">Learn</button><button data-v="quiz">Practice</button><button data-v="race">60 sec</button><button data-v="hist">History</button></div>
 <div class="seg" id="clef"><button data-v="G">Treble</button><button data-v="F">Bass</button><button data-v="GF">Both</button></div>
 <div class="opts">
 <select id="range" aria-label="Phạm vi nốt"><option value="0">5 nốt đầu</option><option value="1">Trong khuông</option><option value="2">Dòng kẻ phụ</option><option value="3">Tất cả</option></select>
@@ -79,6 +79,18 @@ text{font-family:"Be Vietnam Pro",system-ui,sans-serif}
 .row button.ok{background:#36b67c}.row button.no{background:#f0808a}.row button.tip{background:#ffc861}
 .row i{position:absolute;top:0;width:8.4%;height:56%;margin-left:-4.2%;background:linear-gradient(90deg,#3a3334,#0c0a0a 25% 80%,#2b2526);border-radius:0 0 6px 6px;pointer-events:none}
 </style>
+<style>
+#hist{display:none;flex:1;min-height:300px;position:relative;background:var(--paper);color:var(--ink)}
+.h #hist{display:block}.h #paper,.h #keys,.h #clef,.h .opts{display:none}
+#hbox{position:absolute;inset:0;overflow-y:auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+#hbox dl{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0}
+#hbox dt{color:var(--soft);font-size:14px}#hbox dd{margin:0;font-size:32px;font-weight:800;line-height:1.15}#hbox dd small{font-size:14px;font-weight:400;color:var(--soft)}
+#hbox h2{font-size:18px;margin:26px 0 8px}#hbox p{color:var(--soft);margin:0}
+.hr{display:grid;grid-template-columns:92px minmax(0,1fr) 106px;gap:10px;align-items:center;min-height:36px;font-size:15px}
+.hr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hb{height:14px;border-radius:4px;background:var(--bad);overflow:hidden;min-width:4px}.hb i{display:block;height:100%;background:var(--good)}
+</style>
+<section id="hist"><div id="hbox"></div></section>
 <section id="keys" aria-label="Phím đàn trả lời"><div class="row" id="row"></div></section>
 </main>
 <script>
@@ -87,19 +99,19 @@ const $=i=>document.getElementById(i);
 const VI=['Đô','Rê','Mi','Fa','Sol','La','Si'],EN=['C','D','E','F','G','A','B'],SEMI=[0,2,4,5,7,9,11];
 // Nốt = quãng tám*7 + bậc. base: dòng dưới cùng, anchor: nốt mốc của khóa
 const CLEF={G:{base:30,anchor:32,line:2,name:'Sol',d:'M107 -223Q101 -244 98 -266Q94 -287 94 -308Q94 -328 97 -344Q99 -361 104 -375Q109 -392 118 -406Q126 -420 136 -430Q146 -439 153 -439Q163 -439 180 -405Q188 -387 192 -367Q196 -347 196 -323Q196 -295 188 -266Q181 -238 166 -212Q151 -187 131 -168L145 -100Q151 -101 155 -101Q159 -102 161 -102Q186 -102 205 -88Q225 -74 236 -51Q248 -28 248 -1Q248 30 232 55Q216 80 184 92Q186 98 195 149Q198 161 199 168Q200 175 201 181Q201 186 201 193Q201 213 191 229Q181 245 164 254Q148 263 127 263Q106 263 90 255Q73 247 64 233Q55 219 55 201Q55 182 65 169Q76 156 96 156Q113 156 124 168Q135 180 135 197Q135 212 124 223Q114 234 98 234H94Q105 250 127 250Q155 250 171 231Q187 213 187 185Q187 178 185 166Q184 155 180 139Q176 122 173 112Q171 101 170 97Q156 101 138 101Q103 101 70 81Q37 60 19 27Q0 -6 0 -45Q0 -81 17 -113Q33 -145 58 -172Q82 -199 107 -223ZM118 -233Q127 -238 138 -251Q148 -264 158 -281Q168 -298 174 -316Q180 -333 180 -347Q180 -361 176 -370Q171 -378 160 -378Q150 -378 141 -369Q132 -360 125 -346Q118 -331 114 -313Q110 -294 110 -275Q110 -262 112 -252Q115 -241 118 -233ZM180 79Q220 62 220 10Q220 -8 211 -22Q202 -37 187 -45Q172 -54 154 -54ZM141 -52Q130 -49 120 -42Q111 -34 105 -23Q99 -11 99 1Q99 11 104 22Q109 33 117 39Q122 44 128 47Q134 49 134 52Q134 53 130 54Q114 51 102 40Q90 30 82 16Q75 2 75 -15Q75 -32 82 -48Q90 -64 102 -77Q115 -90 131 -97L120 -158Q73 -120 50 -83Q28 -47 28 -11Q28 16 42 38Q56 61 80 75Q104 89 134 89Q142 89 150 88Q158 86 168 83Z',easy:[28,32]},F:{base:18,anchor:24,line:4,name:'Fa',d:'M0 244Q75 196 107 164Q129 143 145 116Q162 89 171 59Q181 28 181 -1Q181 -28 173 -48Q165 -69 150 -80Q134 -92 113 -92Q105 -92 96 -90Q88 -88 78 -85Q59 -78 49 -66Q38 -55 38 -44Q38 -40 42 -39Q45 -37 49 -37Q53 -37 60 -39Q63 -39 66 -40Q69 -40 72 -40Q89 -40 100 -30Q111 -20 111 -3Q111 13 97 24Q84 36 65 36Q43 36 27 22Q12 8 12 -14Q12 -40 27 -61Q41 -82 67 -93Q92 -105 123 -105Q157 -105 184 -90Q211 -75 227 -50Q243 -24 243 9Q243 52 219 91Q207 111 192 129Q176 147 152 166Q129 184 93 206Q57 227 3 254ZM286 -64Q297 -64 304 -57Q311 -50 311 -39Q311 -29 304 -22Q297 -15 286 -15Q276 -15 269 -22Q261 -29 261 -39Q261 -50 269 -57Q276 -64 286 -64ZM286 35Q297 35 304 42Q311 49 311 59Q311 70 304 77Q297 84 286 84Q276 84 269 77Q261 70 261 59Q261 49 269 42Q276 35 286 35Z',easy:[24,28]}};
-const DEF={mode:'quiz',clef:'G',range:'0',names:'en',lang:'en',snd:true,best:0,st:{}};
+const DEF={mode:'quiz',clef:'G',range:'0',names:'en',lang:'en',snd:true,best:0,st:{},log:{}};
 let S={...DEF};try{S={...DEF,...JSON.parse(localStorage.getItem('notnhac')||'{}')}}catch{}
 const save=()=>{try{localStorage.setItem('notnhac',JSON.stringify(S))}catch{}};
 let cur=null,tries=0,lock=false,streak=0,good=0,total=0,racing=false,end=0,mark=null,tick=0,wait=0;
 const SOL={en:['Do','Re','Mi','Fa','Sol','La','Ti'],vi:VI};
 const T={
-en:{title:'Note Trainer',learn:'Learn',quiz:'Practice',race:'60 sec',G:'Treble',F:'Bass',GF:'Both',range:['First 5 notes','On the staff','Ledger lines','All notes'],sol:'Do Re Mi',on:'Sound on',off:'Sound off',
+en:{title:'Note Trainer',learn:'Learn',quiz:'Practice',race:'60 sec',hist:'History',H:{streak:'Days in a row',today:'Notes today',all:'All notes',best:'Best 60 sec',days:'By day',weak:'Notes you miss most',now:'Today',right:'correct',noDay:'Practice a few notes and today will show up here.',noWeak:'Nothing yet. A note appears here after 3 tries with at least one miss.',key:'Bar length is how many notes you read. Green is correct, red is missed.'},G:'Treble',F:'Bass',GF:'Both',range:['First 5 notes','On the staff','Ledger lines','All notes'],sol:'Do Re Mi',on:'Sound on',off:'Sound off',
  aria:{range:'Note range',names:'Note names',staff:'Music staff',keys:'Piano keys for answering'},start:'Start 60 sec',again:'Play again',
  ask:'Which note is this? Tap a key below.',learnTip:'Tap a note to hear it, or tap a piano key to see where it sits on the staff.',raceTip:'Read as many notes as you can. Only your first tap on each note counts.',
  red:x=>'Every '+x+' on the staff is now red.',none:x=>'The selected range has no '+x+'.',right:'Correct, ',wrong:'Not quite.',
  hint:(m,k,l,d)=>'Landmark: '+m+' is on line '+l+' of the '+(k==='G'?'treble':'bass')+' clef. '+(d?'Count '+(d>0?'up ':'down ')+Math.abs(d)+(Math.abs(d)>1?' steps.':' step.'):'That is this note.'),
  score:(g,t,s)=>g+'/'+t+' correct, streak '+s,run:(s,g)=>s+' sec, '+g+' correct',best:b=>'Best '+b,end:(g,t)=>g+' correct out of '+t,rec:'. New record!'},
-vi:{title:'Luyện nốt nhạc',learn:'Học',quiz:'Luyện',race:'60 giây',G:'Khóa Sol',F:'Khóa Fa',GF:'Cả hai',range:['5 nốt đầu','Trong khuông','Dòng kẻ phụ','Tất cả'],sol:'Đô Rê Mi',on:'Âm: bật',off:'Âm: tắt',
+vi:{title:'Luyện nốt nhạc',learn:'Học',quiz:'Luyện',race:'60 giây',hist:'Lịch sử',H:{streak:'Ngày liên tiếp',today:'Nốt hôm nay',all:'Tất cả nốt',best:'Kỷ lục 60 giây',days:'Theo ngày',weak:'Nốt hay sai nhất',now:'Hôm nay',right:'đúng',noDay:'Tập vài nốt là hôm nay sẽ hiện ở đây.',noWeak:'Chưa có. Nốt sẽ hiện ở đây sau 3 lần gặp và sai ít nhất một lần.',key:'Thanh càng dài là đọc càng nhiều nốt. Xanh là đúng, đỏ là sai.'},G:'Khóa Sol',F:'Khóa Fa',GF:'Cả hai',range:['5 nốt đầu','Trong khuông','Dòng kẻ phụ','Tất cả'],sol:'Đô Rê Mi',on:'Âm: bật',off:'Âm: tắt',
  aria:{range:'Phạm vi nốt',names:'Tên nốt',staff:'Khuông nhạc',keys:'Phím đàn trả lời'},start:'Bắt đầu 60 giây',again:'Chơi lại',
  ask:'Nốt này là nốt gì? Bấm phím bên dưới.',learnTip:'Chạm vào nốt để nghe, hoặc bấm phím đàn để xem nốt đó nằm ở đâu.',raceTip:'Đọc đúng càng nhiều nốt càng tốt. Chỉ lần bấm đầu tiên được tính.',
  red:x=>'Các nốt '+x+' trên khuông đang được tô đỏ.',none:x=>'Phạm vi đang chọn không có nốt '+x+'.',right:'Đúng, ',wrong:'Chưa đúng.',
@@ -144,6 +156,16 @@ const draw=()=>{const el=$('staff'),W=el.clientWidth,H=el.clientHeight;if(!W||!H
   el.innerHTML=s};
 
 const say=(h,c='')=>{$('say').innerHTML=h;$('say').className=c};
+const day=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const history=()=>{const t=tr(),H=t.H,L=S.log,pc=(a,b)=>b?Math.round(a/b*100)+'%':'',td=L[day()]||[0,0];
+  let run=0,b=L[day()]?0:1;while(L[day(b)]){run++;b++}
+  const all=Object.values(S.st).reduce((a,[r,w])=>[a[0]+r,a[1]+r+w],[0,0]),ds=Object.keys(L).sort().reverse().slice(0,60),mx=Math.max(1,...ds.map(d=>L[d][1]));
+  const weak=Object.entries(S.st).filter(([,[r,w]])=>w&&r+w>=3).sort(([,a],[,b])=>a[0]/(a[0]+a[1])-b[0]/(b[0]+b[1])||b[1]-a[1]).slice(0,6);
+  const fig=(k,v,x)=>'<div><dt>'+k+'</dt><dd>'+v+(x?' <small>'+x+' '+H.right+'</small>':'')+'</dd></div>',bar=(w,r)=>'<div><div class="hb" style="width:'+w+'%"><i style="width:'+r+'%"></i></div></div>';
+  const lab=d=>{if(d===day())return H.now;const [y,m,q]=d.split('-').map(Number);return new Date(y,m-1,q).toLocaleDateString(S.lang==='vi'?'vi-VN':'en-GB',{weekday:'short',day:'numeric',month:'numeric'})};
+  $('hbox').innerHTML='<dl>'+fig(H.streak,run)+fig(H.today,td[1],pc(...td))+fig(H.all,all[1],pc(...all))+fig(H.best,S.best)+'</dl><h2>'+H.weak+'</h2>'+
+    (weak.length?weak.map(([k,[r,w]])=>{const n=+k.slice(1),o=EN[n%7]+Math.floor(n/7);return '<div class="hr"><span>'+(S.names==='vi'?SOL[S.lang][n%7]+' ('+o+')':o)+'</span>'+bar(100,r/(r+w)*100)+'<span>'+t[k[0]]+' '+pc(r,r+w)+'</span></div>'}).join(''):'<p>'+H.noWeak+'</p>')+
+    '<h2>'+H.days+'</h2>'+(ds.length?'<p style="font-size:14px">'+H.key+'</p>'+ds.map(d=>'<div class="hr"><span>'+lab(d)+'</span>'+bar(L[d][1]/mx*100,L[d][0]/L[d][1]*100)+'<span>'+L[d][1]+' · '+pc(...L[d])+'</span></div>').join(''):'<p>'+H.noDay+'</p>')};
 const score=()=>{$('score').textContent=S.mode==='learn'?'':S.mode==='race'?racing?tr().run(Math.max(0,Math.ceil((end-Date.now())/1000)),good):tr().best(S.best):total?tr().score(good,total,streak):''};
 // Phạm vi: 0 = 5 nốt đầu, 1 = trong khuông, 2 = chỉ nốt có dòng kẻ phụ, 3 = tất cả
 const notes=k=>{const c=CLEF[k];return Array.from({length:17},(_,i)=>c.base-4+i).filter(n=>{const p=n-c.base,out=p<-1||p>9;return S.range==='0'?n>=c.easy[0]&&n<=c.easy[1]:S.range==='1'?!out:S.range==='2'?out:true})};
@@ -155,21 +177,21 @@ const next=()=>{lock=false;tries=0;clearKeys();
   say(tr().ask);score();draw()};
 const clearKeys=()=>$('row').querySelectorAll('button').forEach(b=>b.className='');
 const hint=()=>{const c=CLEF[cur.k],d=cur.n-c.anchor;return tr().hint(nm(c.anchor),cur.k,c.line,d)};
-const answer=i=>{const b=$('row').children[i];
+const answer=i=>{if(S.mode==='hist')return;const b=$('row').children[i];
   if(S.mode==='learn'){clearKeys();b.className='tip';const f=pool().find(o=>o.n%7===i);let n=f?f.n:28+i;mark=n;play(n);say(`<b>${full(n)}</b> ${f?tr().red(nm(n)):tr().none(nm(n))}`);draw();return}
   if(lock||!cur||(S.mode==='race'&&!racing))return;
   const ok=cur.n%7===i,key=cur.k+cur.n;
-  if(!tries){const t=S.st[key]||[0,0];t[ok?0:1]++;S.st[key]=t;total++;ok?(good++,streak++):streak=0;save()}
+  if(!tries){const t=S.st[key]||[0,0];t[ok?0:1]++;S.st[key]=t;const g=S.log[day()]||[0,0];S.log[day()]=[g[0]+(ok?1:0),g[1]+1];total++;ok?(good++,streak++):streak=0;save()}
   tries++;clearKeys();play(cur.n+(i-cur.n%7+10)%7-3);
   if(ok){lock=true;b.className='ok';cur.col='var(--good)';say(`<b>${tr().right}${full(cur.n)}</b>`,'good');draw();score();clearTimeout(wait);wait=setTimeout(next,S.mode==='race'?250:800)}
   else{b.className='no';if(tries>1)$('row').children[cur.n%7].className='tip';say(`<b>${tr().wrong}</b> ${hint()}`,'bad');score()}};
 const stop=()=>{racing=false;clearInterval(tick);clearTimeout(wait);$('bar').style.width=0};
 const reset=()=>{stop();cur=null;mark=null;good=total=streak=0;lock=false;clearKeys();$('go').hidden=S.mode!=='race';
-  if(S.mode==='quiz')next();else{say(S.mode==='learn'?tr().learnTip:tr().raceTip);score();draw()}};
+  if(S.mode==='hist')history();else if(S.mode==='quiz')next();else{say(S.mode==='learn'?tr().learnTip:tr().raceTip);score();draw()}};
 const race=()=>{stop();good=total=streak=0;racing=true;end=Date.now()+60000;$('go').hidden=true;next();
   tick=setInterval(()=>{const l=end-Date.now();$('bar').style.width=Math.max(0,l/600)+'%';score();
     if(l<=0){stop();lock=true;const rec=good>S.best;if(rec){S.best=good;save()}$('go').hidden=false;$('go').textContent=tr().again;cur=null;clearKeys();draw();score();say(`<b>${tr().end(good,total)}</b>${rec?tr().rec:''}`,'good')}},200)};
-const paint=()=>{const t=tr();document.documentElement.lang=S.lang;document.title=$('title').textContent=t.title;$('lang').value=S.lang;
+const paint=()=>{const t=tr();document.body.classList.toggle('h',S.mode==='hist');document.documentElement.lang=S.lang;document.title=$('title').textContent=t.title;$('lang').value=S.lang;
   document.querySelectorAll('[data-v]').forEach(b=>b.textContent=t[b.dataset.v]);[...$('range').options].forEach((o,i)=>o.textContent=t.range[i]);$('names').options[0].textContent=t.sol;
   for(const k in t.aria)$(k).setAttribute('aria-label',t.aria[k]);
   ['mode','clef'].forEach(g=>$(g).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[g])));
