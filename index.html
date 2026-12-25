@@ -23,10 +23,10 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 /* Chạy từ màn hình chính: 100% bị thiếu phần thanh trạng thái trên iPhone, 100vh thì đủ */
 html{background:#0d0b0b}
 html.app,.app body{height:100vh;overscroll-behavior:none}
-.app main{min-height:100vh}
+.app main{min-height:min(100vh,var(--sh,100vh))}
 .app #paper{min-height:200px}.app #staff{min-height:130px}
 </style>
-<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)document.documentElement.classList.add('app')</script>
+<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches){const r=document.documentElement;r.classList.add('app');r.style.setProperty('--sh',screen.height+'px')}</script>
 </head>
 <body>
 <style>
@@ -57,7 +57,7 @@ h1{font-size:26px;line-height:1.1;font-weight:800;margin:0}
 </header>
 <style>
 #paper{flex:1;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;min-height:240px;position:relative}
-#staff{flex:1;width:100%;min-height:170px;display:block}
+#staff{flex:1 1 0px;width:100%;min-height:170px;display:block}
 #say{margin:0;padding:0 16px 14px;text-align:center;min-height:62px;color:var(--soft)}
 #say b{color:var(--ink)}#say.good b{color:var(--good)}#say.bad b{color:var(--bad)}
 #go{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);border:0;border-radius:14px;background:var(--felt);color:#fff;font-weight:600;min-height:50px;padding:0 26px;white-space:nowrap}
@@ -130,7 +130,7 @@ const note=(c,n,x,bottom,sp,col,stem,lw=sp*1.1)=>{const p=n-c.base,y=bottom-p*sp
 const led=(x,y,lw)=>`<path d="M${x-lw} ${y}H${x+lw}" stroke="var(--ink)" stroke-width="1.5"/>`;
 const lines=(x1,x2,bottom,sp)=>[0,1,2,3,4].map(i=>`<path d="M${x1} ${bottom-i*sp}H${x2}" stroke="var(--rule)" stroke-width="1.5"/>`).join('');
 
-const draw=()=>{const el=$('staff'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+const draw=()=>{const el=$('staff'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
   let s='';
   if(S.mode==='learn'){const L=S.clef.split(''),h=H/L.length;
     L.forEach((k,i)=>{const c=CLEF[k],N=notes(k),sp=Math.min(14,(h-38)/9.2),bottom=i*h+(h-sp*9.2-36)/2+sp*6.6,x0=16+sp*3.6,step=(W-x0-18)/N.length;
